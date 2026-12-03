@@ -4,6 +4,7 @@ import { Prognoza, TOTAL_FRAMES, timeline } from "./Prognoza";
 import type { Forecast } from "./types";
 import sample from "../public/data/forecast.json";
 import { PrognozaMapa, timeline2 } from "./PrognozaMapa";
+import { Linia108, L108_FRAMES } from "./Linia108";
 import { PromoPogoda, promoTimeline, type PromoProps } from "./Promo";
 
 export const RemotionRoot: React.FC = () => {
@@ -39,6 +40,7 @@ export const RemotionRoot: React.FC = () => {
       defaultProps={{ f: sample as unknown as Forecast, voiceSec: 20, cuts: [0.28, 0.53, 0.67, 0.86] } as PromoProps}
       calculateMetadata={({ props }) => ({ durationInFrames: promoTimeline(props).TOTAL })}
     />
+    <Composition id="Linia108" component={Linia108} durationInFrames={L108_FRAMES} fps={FPS} width={WIDTH} height={HEIGHT} />
     </>
   );
 };

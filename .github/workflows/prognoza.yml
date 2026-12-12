@@ -2,13 +2,17 @@ name: Prognoza pogody Stories
 
 on:
   schedule:
-    # Render zaraz po północy w Warszawie; publikację Metricool planuje na PUBLISH.time (06:00).
-    # GitHub potrafi spóźnić harmonogram o kilka godzin, więc są zapasowe terminy.
-    # Publikuje pierwszy przebieg po północy; kolejne widzą, że dziś już poszło, i się pomijają.
-    - cron: "1 22 * * *"
+    # GitHub potrafi spóźnić harmonogram o wiele godzin albo go pominąć (tak było 11–12.12.2026),
+    # dlatego prognozę na JUTRO robimy już wieczorem i Metricool planuje ją na PUBLISH.time (06:00).
+    # Przebieg po 12:00 w Warszawie robi prognozę na jutro, przed 12:00 – na dziś (awaryjnie, gdy wieczorem nic nie ruszyło).
+    # Kolejne przebiegi widzą, że prognoza na dany dzień już jest, i się pomijają.
+    - cron: "1 13 * * *"
+    - cron: "1 15 * * *"
+    - cron: "1 17 * * *"
+    - cron: "1 19 * * *"
+    - cron: "1 21 * * *"
     - cron: "1 23 * * *"
-    - cron: "1 1 * * *"
-    - cron: "1 3 * * *"
+    - cron: "1 2 * * *"
     - cron: "1 5 * * *"
   workflow_dispatch:
     inputs:
@@ -55,18 +59,17 @@ jobs:
           GH_TOKEN: ${{ secrets.MEDIA_REPO_TOKEN || github.token }}
           MEDIA_REPO: ${{ vars.MEDIA_REPO || github.repository }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "run=true" >> $GITHUB_OUTPUT; exit 0; fi
-          H=$(TZ=Europe/Warsaw date +%H); D=$(TZ=Europe/Warsaw date +%F)
-          if [ "$H" -ge 12 ]; then
-            echo "W Warszawie jest $H:xx (przed północą) – czekam na kolejny termin."
-            echo "run=false" >> $GITHUB_OUTPUT; exit 0
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> $GITHUB_OUTPUT; echo "date=${{ github.event.inputs.date }}" >> $GITHUB_OUTPUT; exit 0
           fi
+          H=$(TZ=Europe/Warsaw date +%-H)
+          if [ "$H" -ge 12 ]; then D=$(TZ=Europe/Warsaw date -d tomorrow +%F); else D=$(TZ=Europe/Warsaw date +%F); fi
           if gh release list --repo "$MEDIA_REPO" --limit 30 --json tagName --jq '.[].tagName' | grep -q "^prognoza-$D-"; then
-            echo "Prognoza na $D już opublikowana – pomijam."
+            echo "Prognoza na $D już przygotowana – pomijam."
             echo "run=false" >> $GITHUB_OUTPUT
           else
-            echo "Publikuję prognozę na $D (godz. $H w Warszawie)."
-            echo "run=true" >> $GITHUB_OUTPUT
+            echo "Robię prognozę na $D (godz. $H w Warszawie)."
+            echo "run=true" >> $GITHUB_OUTPUT; echo "date=$D" >> $GITHUB_OUTPUT
           fi
 
       - uses: actions/checkout@v4
@@ -88,7 +91,7 @@ jobs:
           SPONSOR_SHEET_ID: ${{ vars.SPONSOR_SHEET_ID || '150ARmkz7CAIWw6djW2-YHjYSfD2SmuIV3bBNS9M9WIw' }}
         run: |
           EXTRA=""
-          if [ -n "${{ github.event.inputs.date }}" ]; then EXTRA="--date ${{ github.event.inputs.date }}"; fi
+          if [ -n "${{ steps.guard.outputs.date }}" ]; then EXTRA="--date ${{ steps.guard.outputs.date }}"; fi
           if [ -n "${{ github.event.inputs.sponsor }}" ]; then EXTRA="$EXTRA --sponsor ${{ github.event.inputs.sponsor }}"; fi
           npx tsx scripts/sponsor.ts $EXTRA
 
@@ -98,7 +101,7 @@ jobs:
           # MET Norway prosi, by nie odpytywać wszyscy równo o pełnej minucie
           if [ "${{ github.event_name }}" = "schedule" ]; then sleep $((RANDOM % 90)); fi
           EXTRA=""
-          if [ -n "${{ github.event.inputs.date }}" ]; then EXTRA="--date ${{ github.event.inputs.date }}"; fi
+          if [ -n "${{ steps.guard.outputs.date }}" ]; then EXTRA="--date ${{ steps.guard.outputs.date }}"; fi
           if [ -n "${{ github.event.inputs.mock }}" ]; then
             npx tsx scripts/fetch-forecast.ts --mock "${{ github.event.inputs.mock }}" $EXTRA
           else

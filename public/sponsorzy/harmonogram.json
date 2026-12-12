@@ -40,9 +40,25 @@
         "sponsorzy/folkowa-3.png"
       ],
       "aktywny": true
+    },
+    {
+      "id": "mis",
+      "nazwa": "Wypożyczalnia samochodów Miś",
+      "lektor": "Wypożyczalnia samochodów Miś z Krosna",
+      "logo": "sponsorzy/mis.png",
+      "lat": 49.6958596,
+      "lon": 21.7575422,
+      "podpis": "Krosno, ul. Piłsudskiego 78",
+      "haslo": "Osobówki, busy, lawety i kampery",
+      "aktywny": true
     }
   ],
   "harmonogram": [
+    {
+      "od": "2026-12-13",
+      "do": "2027-12-31",
+      "id": "mis"
+    },
     {
       "od": "2026-11-16",
       "do": "2026-11-16",
@@ -55,7 +71,7 @@
     },
     {
       "od": "2026-11-13",
-      "do": "2026-12-31",
+      "do": "2026-12-12",
       "id": "grono"
     }
   ]
